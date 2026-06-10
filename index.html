@@ -1,0 +1,1274 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Layla AI 完整深度分析報告</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Noto+Sans+TC:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink:#11161d;
+  --ink-soft:#2b333d;
+  --paper:#fbfaf7;
+  --paper-2:#f4f1ea;
+  --coral:#e8553a;
+  --coral-deep:#c43e26;
+  --confirmed:#1f8a70;
+  --estimated:#bd8118;
+  --unknown:#8a8f98;
+  --line:#e4ded2;
+  --line-strong:#cfc7b6;
+  --display:"Space Grotesk", "Noto Sans TC", sans-serif;
+  --body:"Noto Sans TC", system-ui, -apple-system, "PingFang TC", "Microsoft JhengHei", sans-serif;
+  --mono:"JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --maxw:780px;
+}
+* { box-sizing:border-box; }
+html { scroll-behavior:smooth; }
+body {
+  margin:0; background:var(--paper); color:var(--ink);
+  font-family:var(--body); font-weight:400; font-size:16.5px; line-height:1.78;
+  -webkit-font-smoothing:antialiased;
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior:auto; } * { animation:none!important; transition:none!important; } }
+
+/* ---------------- Hero / masthead ---------------- */
+.hero {
+  background:var(--ink); color:#f3f0e9; position:relative; overflow:hidden;
+  padding:72px 28px 60px;
+}
+.hero::before {
+  /* a single coral flight-path arc — the page signature */
+  content:""; position:absolute; inset:0;
+  background:
+    radial-gradient(120% 90% at 88% -10%, rgba(232,85,58,.20), transparent 55%),
+    repeating-linear-gradient(135deg, rgba(255,255,255,.025) 0 2px, transparent 2px 22px);
+  pointer-events:none;
+}
+.hero-inner { max-width:1080px; margin:0 auto; position:relative; }
+.kicker {
+  font-family:var(--mono); font-size:12px; letter-spacing:.28em; text-transform:uppercase;
+  color:var(--coral); margin:0 0 22px; display:flex; gap:14px; align-items:center; flex-wrap:wrap;
+}
+.kicker .dot { width:6px; height:6px; background:var(--coral); border-radius:50%; display:inline-block; }
+.hero h1 {
+  font-family:var(--display); font-weight:700; letter-spacing:-.01em;
+  font-size:clamp(30px,5.2vw,52px); line-height:1.08; margin:0 0 8px; color:#fff;
+}
+.hero h1 .lt { font-family:var(--display); }
+.hero .sub {
+  font-family:var(--display); font-weight:400; color:#c8c2b6;
+  font-size:clamp(15px,2.2vw,20px); margin:0 0 30px; letter-spacing:.01em;
+}
+.meta-grid {
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+  gap:1px; background:rgba(255,255,255,.10);
+  border:1px solid rgba(255,255,255,.10); border-radius:10px; overflow:hidden; margin-bottom:30px;
+}
+.meta-grid div { background:var(--ink); padding:14px 16px; }
+.meta-grid dt { font-family:var(--mono); font-size:10.5px; letter-spacing:.18em; text-transform:uppercase; color:var(--unknown); margin:0 0 5px; }
+.meta-grid dd { margin:0; font-size:13.5px; color:#e7e2d8; line-height:1.5; }
+.core {
+  border-left:3px solid var(--coral); padding:18px 22px; background:rgba(255,255,255,.04);
+  border-radius:0 10px 10px 0; max-width:880px;
+}
+.core b { color:var(--coral); font-weight:700; }
+.core .lab { font-family:var(--mono); font-size:11px; letter-spacing:.22em; text-transform:uppercase; color:var(--coral); display:block; margin-bottom:8px; }
+.core p { margin:0; color:#ece7dd; font-size:15px; line-height:1.7; }
+
+/* tier legend */
+.legend { display:flex; gap:20px; flex-wrap:wrap; margin-top:26px; }
+.legend span { font-family:var(--mono); font-size:11.5px; color:#cfc9bd; display:inline-flex; align-items:center; gap:8px; letter-spacing:.04em; }
+.legend i { width:10px; height:10px; border-radius:2px; display:inline-block; }
+.lg-c { background:var(--confirmed); }
+.lg-e { background:var(--estimated); }
+.lg-u { background:var(--unknown); }
+
+/* ---------------- Layout ---------------- */
+.layout { max-width:1080px; margin:0 auto; padding:0 28px;
+  display:grid; grid-template-columns:248px minmax(0,1fr); gap:48px; }
+@media (max-width:920px) { .layout { grid-template-columns:1fr; gap:0; } }
+
+/* TOC rail */
+.rail { position:sticky; top:0; align-self:start; max-height:100vh; overflow:auto;
+  padding:44px 0; }
+@media (max-width:920px) { .rail { position:static; max-height:none; padding:30px 0 8px; border-bottom:1px solid var(--line); } }
+.rail-title { font-family:var(--mono); font-size:11px; letter-spacing:.24em; text-transform:uppercase; color:var(--unknown); margin:0 0 16px; }
+.rail-link { display:flex; gap:12px; align-items:baseline; text-decoration:none; color:var(--ink-soft);
+  padding:5px 0; border-radius:6px; transition:color .15s; }
+.rail-link:hover { color:var(--coral); }
+.rail-num { font-family:var(--mono); font-size:11px; color:var(--unknown); min-width:30px; }
+.rail-link:hover .rail-num { color:var(--coral); }
+.rail-label { font-size:13.5px; line-height:1.4; }
+
+/* article */
+.article { padding:48px 0 90px; max-width:var(--maxw); }
+.article > *:first-child { margin-top:0; }
+
+h2 { display:flex; align-items:baseline; gap:16px; margin:64px 0 22px; scroll-margin-top:24px; }
+h2:first-of-type { margin-top:8px; }
+.h2-num { font-family:var(--display); font-weight:700; font-size:13px; color:#fff;
+  background:var(--coral); padding:5px 9px; border-radius:6px; letter-spacing:.02em; flex:none;
+  transform:translateY(-2px); }
+.h2-text { font-family:var(--display); font-weight:600; font-size:clamp(21px,3vw,27px);
+  letter-spacing:-.01em; line-height:1.22; color:var(--ink); }
+
+h3 { font-family:var(--display); font-weight:600; font-size:18.5px; letter-spacing:-.005em;
+  margin:38px 0 12px; color:var(--ink); padding-left:14px; border-left:3px solid var(--coral); }
+h4 { font-family:var(--display); font-weight:600; font-size:15.5px; margin:26px 0 10px; color:var(--ink-soft); }
+
+p { margin:0 0 16px; }
+a { color:var(--coral-deep); text-decoration:underline; text-underline-offset:2px; text-decoration-thickness:1px; word-break:break-word; }
+a:hover { color:var(--coral); }
+strong { font-weight:700; color:var(--ink); }
+hr { display:none; }
+ul, ol { margin:0 0 18px; padding-left:22px; }
+li { margin:0 0 7px; }
+
+/* tier chips */
+.tier { font-family:var(--mono); font-size:11.5px; font-weight:500; letter-spacing:.02em;
+  padding:1px 7px 2px; border-radius:5px; white-space:nowrap; line-height:1.2;
+  border:1px solid; }
+.tier-confirmed { color:var(--confirmed); border-color:color-mix(in srgb,var(--confirmed) 35%,transparent); background:color-mix(in srgb,var(--confirmed) 9%,transparent); }
+.tier-estimated { color:var(--estimated); border-color:color-mix(in srgb,var(--estimated) 38%,transparent); background:color-mix(in srgb,var(--estimated) 11%,transparent); }
+.tier-unknown { color:var(--unknown); border-color:color-mix(in srgb,var(--unknown) 40%,transparent); background:color-mix(in srgb,var(--unknown) 10%,transparent); }
+
+/* blockquote callouts */
+blockquote { margin:24px 0; padding:18px 22px; background:var(--paper-2);
+  border-left:3px solid var(--ink); border-radius:0 9px 9px 0; }
+blockquote p { margin:0; font-size:15px; }
+blockquote strong { color:var(--coral-deep); }
+
+/* mono flow cards (fenced code = ASCII flows) */
+pre { background:var(--ink); color:#e7e2d8; border-radius:11px; padding:20px 22px;
+  overflow-x:auto; margin:22px 0; border:1px solid #000;
+  box-shadow:0 1px 0 rgba(255,255,255,.04) inset; }
+pre code { font-family:var(--mono); font-size:13px; line-height:1.65; background:none; color:inherit;
+  white-space:pre; }
+:not(pre) > code { font-family:var(--mono); font-size:.86em; background:var(--paper-2);
+  padding:1px 6px; border-radius:5px; color:var(--coral-deep); }
+
+/* tables */
+.table-wrap { overflow-x:auto; margin:22px 0; border:1px solid var(--line);
+  border-radius:11px; }
+table { border-collapse:collapse; width:100%; font-size:14px; min-width:520px; }
+thead th { background:var(--ink); color:#f3f0e9; font-family:var(--display); font-weight:600;
+  text-align:left; padding:11px 14px; font-size:13px; letter-spacing:.01em; }
+tbody td { padding:11px 14px; border-top:1px solid var(--line); vertical-align:top; line-height:1.6; }
+tbody tr:nth-child(even) td { background:#faf8f3; }
+tbody tr:hover td { background:#f3ede1; }
+td a { font-family:var(--mono); font-size:12px; }
+
+/* footer */
+.foot { border-top:1px solid var(--line); margin-top:40px; padding-top:22px;
+  font-size:13px; color:var(--ink-soft); }
+.foot em { color:var(--unknown); font-style:normal; }
+
+/* back-to-top */
+.totop { position:fixed; right:20px; bottom:20px; z-index:20;
+  font-family:var(--mono); font-size:11px; letter-spacing:.1em; text-transform:uppercase;
+  background:var(--ink); color:#fff; text-decoration:none; padding:10px 14px; border-radius:8px;
+  opacity:0; transform:translateY(8px); transition:opacity .25s, transform .25s; pointer-events:none;
+  box-shadow:0 6px 20px rgba(0,0,0,.18); }
+.totop.show { opacity:1; transform:translateY(0); pointer-events:auto; }
+.totop:hover { background:var(--coral); }
+</style>
+</head>
+<body>
+<header class="hero" id="top">
+  <div class="hero-inner">
+    <p class="kicker"><span class="dot"></span>Strategy Dossier · Travel-Tech Teardown</p>
+    <h1>Layla <span class="lt">AI</span> 完整深度分析報告</h1>
+    <p class="sub">機制 × 技術 × User Flow × UIUX 框架 × 核心競爭力 × 市場 × 商業模式</p>
+    <dl class="meta-grid">
+      <div><dt>分析對象</dt><dd>Layla AI GmbH（柏林）<br>layla.ai / @justasklayla</dd></div>
+      <div><dt>報告日期</dt><dd>2026-06-10</dd></div>
+      <div><dt>方法</dt><dd>雙報告彙整 + 交叉校正<br>三欄證據紀律</dd></div>
+      <div><dt>章節</dt><dd>16 節 · 21 筆來源</dd></div>
+    </dl>
+    <div class="core">
+      <span class="lab">核心判斷</span>
+      <p>Layla AI 不是單純的 AI 行程產生器，而是把「旅行靈感 → 對話式偏好萃取 → 行程結構化 → 即時供應 → 訂購導流」整合成一條 AI Travel Agent Flow，同時以同一套對話引擎跑 B2C 流量品牌與 B2B2C 基礎設施兩邊。它的競爭力不在底層大模型，而在資料層、內容資產與通路關係。</p>
+    </div>
+    <div class="legend">
+      <span><i class="lg-c"></i>confirmed 已驗證</span>
+      <span><i class="lg-e"></i>estimated 推估</span>
+      <span><i class="lg-u"></i>unknown 未知</span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+  <nav class="rail">
+    <p class="rail-title">目錄 · Contents</p>
+    <a class="rail-link" href="0"><span class="rail-num">0</span><span class="rail-label">範圍界定、主體消歧與交叉校正</span></a>
+<a class="rail-link" href="1"><span class="rail-num">1</span><span class="rail-label">核心結論</span></a>
+<a class="rail-link" href="2-confirmed"><span class="rail-num">2</span><span class="rail-label">公司概況與時間軸（confirmed）</span></a>
+<a class="rail-link" href="3"><span class="rail-num">3</span><span class="rail-label">產品機制總覽</span></a>
+<a class="rail-link" href="4-user-flow"><span class="rail-num">4</span><span class="rail-label">User Flow 拆解</span></a>
+<a class="rail-link" href="5-layla-uiux"><span class="rail-num">5</span><span class="rail-label">Layla 的 UIUX 八層框架</span></a>
+<a class="rail-link" href="6"><span class="rail-num">6</span><span class="rail-label">技術拆解（公開聲明 + 可見功能反推）</span></a>
+<a class="rail-link" href="7-ip"><span class="rail-num">7</span><span class="rail-label">專利、商標與 IP</span></a>
+<a class="rail-link" href="8"><span class="rail-num">8</span><span class="rail-label">核心競爭力</span></a>
+<a class="rail-link" href="9"><span class="rail-num">9</span><span class="rail-label">市場與競局</span></a>
+<a class="rail-link" href="10-ta"><span class="rail-num">10</span><span class="rail-label">TA 與商業模式</span></a>
+<a class="rail-link" href="11-uiux"><span class="rail-num">11</span><span class="rail-label">UIUX 可借鏡框架</span></a>
+<a class="rail-link" href="12"><span class="rail-num">12</span><span class="rail-label">風險與限制</span></a>
+<a class="rail-link" href="13"><span class="rail-num">13</span><span class="rail-label">策略觀察與設計啟示</span></a>
+<a class="rail-link" href="14"><span class="rail-num">14</span><span class="rail-label">證據紀律與批判修正摘要</span></a>
+<a class="rail-link" href="15"><span class="rail-num">15</span><span class="rail-label">最終判斷</span></a>
+<a class="rail-link" href="16-source-appendix"><span class="rail-num">16</span><span class="rail-label">Source Appendix（合併去重）</span></a>
+  </nav>
+  <main class="article">
+    <h2 id="0"><span class="h2-num">00</span><span class="h2-text">範圍界定、主體消歧與交叉校正</span></h2>
+<h3 id="01">0.1 同名產品排除</h3>
+<p>本報告對象為<strong>柏林營運的 layla.ai / @justasklayla</strong>——AI 旅遊規劃與預訂平台。市面上另有完全無關的同名產品 <strong>layla-network.ai</strong>（澳洲，on-device LLM 伴侶 app，可載入 GGUF / Stable Diffusion 模型）。搜尋「Layla AI technology」時兩者高度混淆，許多二手文章（含 AI 整理的評測）已把兩家的技術描述混在一起。本報告已排除 layla-network.ai 的所有資料。</p>
+<h3 id="02-confirmed">0.2 法務主體消歧（<span class="tier tier-confirmed">confirmed</span>）</h3>
+<p>公開 App 商店與官方法務頁面顯示其營運主體為 <strong>Layla AI GmbH</strong>；官方網站頁尾則使用 © Layla GmbH。盡調上應以法務頁面的 <strong>Layla AI GmbH</strong> 作為主要公司主體。</p>
+<h3 id="03">0.3 兩份來源報告的交叉校正紀錄</h3>
+<p>彙整時發現以下證據等級衝突，依「較強證據勝出」原則處理：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>項目</th>
+<th>報告 A（策略版）原判</th>
+<th>報告 B（UIUX 版）證據</th>
+<th>校正後結論</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>底層模型供應商</td>
+<td><span class="tier tier-unknown">unknown</span>（推論為商用 API）</td>
+<td>官方隱私政策明列第三方 AI providers：OpenAI / ChatGPT 與 Google / Gemini</td>
+<td><strong><span class="tier tier-confirmed">confirmed</span></strong>——Layla 確實使用外部商用模型，自研大模型不是其護城河</td>
+</tr>
+<tr>
+<td>Premium 訂閱定價</td>
+<td><span class="tier tier-estimated">estimated</span>（$49/年 vs $9.99/月，來源衝突）</td>
+<td>官方 FAQ 提到 $49/year 解鎖 premium planning features</td>
+<td><strong>$49/年升級為 <span class="tier tier-confirmed">confirmed</span></strong>（官方佐證）；$9.99/月僅見第三方目錄站，維持低可信 <span class="tier tier-estimated">estimated</span></td>
+</tr>
+<tr>
+<td>用戶數口徑</td>
+<td>110 萬（官網 about）/ 5M+（創辦人 LinkedIn）</td>
+<td>2026-03 官方 PR：5M+ users、2M+ trips</td>
+<td>兩口徑並陳——1.1M 為較早官網數字，5M+ 為 2026-03 PR 口徑；皆為品牌自述</td>
+</tr>
+<tr>
+<td>專利狀況</td>
+<td>Google Patents 檢索撲空</td>
+<td>媒體曾提 "patented technology" 但無可對應的公開專利號</td>
+<td>一致：<strong>無已公開可驗證專利</strong>；媒體的 patented 說法不可採信。商標佈局見第 7 節</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="1"><span class="h2-num">01</span><span class="h2-text">核心結論</span></h2>
+<p>Layla AI 的本質不是「AI 幫你寫一份行程」，而是把旅遊決策流程重新包裝成一個 AI Travel Agent：從靈感探索、對話式偏好收集、目的地／行程生成、即時價格與供應查詢，到可訂購行程與支援。</p>
+<p>它的競爭力不在底層大模型本身（隱私政策已證實使用 OpenAI / Gemini），而在於把短影音靈感、聊天介面、旅行偏好標籤、行程骨幹、即時供應與訂購導流整合成一個連續體驗，並把對話資料蒸餾成可複用的人群資產（1,400+ 微分眾）。</p>
+<blockquote>
+<p><strong>一句話總結</strong>：Layla 的核心是把旅遊搜尋從「我要去哪裡？」改成「我是誰、跟誰去、想要什麼感覺、有哪些限制？」再由 AI 反推出目的地與行程——目的地從 input 變成 output。</p>
+</blockquote>
+<p>機制設計的本質：<strong>不取代搜尋，而是把搜尋降格為對話流程中的一個工具</strong>。對照傳統 OTA 的 search → filter → compare → book 線性漏斗，Layla 的賭注是 conversation → understanding → trust → book。</p>
+<hr />
+<h2 id="2-confirmed">2. 公司概況與時間軸（<span class="tier tier-confirmed">confirmed</span>）</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>時間</th>
+<th>事件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2023-11</td>
+<td>柏林正式發布。由 Jeremy Jauncey（Beautiful Destinations 創辦人，社群追蹤逾 5,000 萬）與 Saad Saeed（歐洲最快獨角獸、雜貨外送 Flink 共同創辦人暨前技術負責人）共同創立。種子輪 €300 萬，由 Firstminute Capital 與 M13 領投；天使投資人包括 Andy Phillipps（Active Hotels，後併入 Booking.com）、Barry Smith（Skyscanner 共同創辦人）、Brent Hoberman（lastminute.com 創辦人）與 Paris Hilton。產品由 Sardar Bali（CPO）領軍</td>
+</tr>
+<tr>
+<td>2024-02</td>
+<td>收購 AI 行程生成平台 Roam Around（創辦人 Shie Gabbai 為前 Google / Waze 員工），該系統已生成超過 1,000 萬份行程；Gabbai 出任 Layla 營運長，其餘 4 名團隊成員一併加入。Roam Around 帶來 TripAdvisor、Kayak、Viator、GetYourGuide 等夥伴關係與行程產品，與 Layla 既有的航班預測模型、Skyscanner / Booking.com 夥伴關係互補——Layla 自此補齊「行程生成」能力，從靈感、規劃走到可訂購商品</td>
+</tr>
+<tr>
+<td>2026-03</td>
+<td>官方 PR 宣布：累計規劃旅程價值突破 10 億美元、處理 3,000 萬則旅遊訊息、超過 500 萬用戶、產生超過 200 萬份 trips；40% 的對話在沒有目的地的情況下展開（2023 年約 12%，三年三倍）。同時獲得 United Airlines Ventures、百度資本（Baidu Capital）、INCE Capital 與既有投資人 M13、Firstminute、SparkLabs 的 7 位數美元策略投資</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>總部：柏林；團隊規模約 21–50 人，屬「小團隊高槓桿」型 AI 應用公司</li>
+<li>第三方營收估算：$2.2M–$2.8M ARR（2025）——兩個資料商數字不一致且方法不透明，僅供量級參考（<span class="tier tier-estimated">estimated</span>，低可信度）</li>
+<li>上述里程碑數據均為品牌自述（PR / 官網 / 創辦人聲明），應作為市場動能訊號，而非第三方審計數據</li>
+</ul>
+<hr />
+<h2 id="3"><span class="h2-num">03</span><span class="h2-text">產品機制總覽</span></h2>
+<h3 id="31">3.1 核心機制——把「靈感 → 決策 → 預訂」壓進同一條對話</h3>
+<p>創辦人 Saeed 在 2026 年訪談中明確描述了三層介面架構（<span class="tier tier-confirmed">confirmed</span>，創辦人自述）：</p>
+<ol>
+<li><strong>影片探索層</strong>：短影音作為靈感入口（承襲 Beautiful Destinations 的內容資產）</li>
+<li><strong>對話層</strong>：使用者有了粗略方向後開始詳細描述需求；許多人會先描述「自己是誰」——因為他們知道給 AI 越多脈絡效果越好</li>
+<li><strong>搜尋／篩選層</strong>：當旅客要比較具體選項（航班、飯店價格、時刻）時，傳統搜尋與篩選仍有角色</li>
+</ol>
+<p>Layla 要做的是把三個介面縫合起來，把旅客一路帶到預訂——不論是直接向代理／供應商訂，還是透過 OTA。</p>
+<h3 id="32-uiux">3.2 決策鏈八階段（機制 × UIUX 對照）</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>階段</th>
+<th>使用者問題</th>
+<th>Layla 對應機制</th>
+<th>UIUX 角色</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>靈感探索</td>
+<td>我不知道去哪裡</td>
+<td>短影音、creator content、AI destination ideas</td>
+<td>降低啟動門檻</td>
+</tr>
+<tr>
+<td>需求收集</td>
+<td>我想要什麼樣的旅行</td>
+<td>對話式問答、偏好萃取、預算/日期/人數/風格收集</td>
+<td>取代複雜表單</td>
+</tr>
+<tr>
+<td>目的地推薦</td>
+<td>哪裡適合我</td>
+<td>Destination matching、identity-first matching</td>
+<td>把目的地變成結果</td>
+</tr>
+<tr>
+<td>行程生成</td>
+<td>每天怎麼排</td>
+<td>Day-by-day itinerary、活動/餐廳/交通建議</td>
+<td>把靈感結構化</td>
+</tr>
+<tr>
+<td>價格驗證</td>
+<td>貴不貴、能不能訂</td>
+<td>Live flights、hotels、trains、activities pricing</td>
+<td>讓建議接近交易</td>
+</tr>
+<tr>
+<td>編輯調整</td>
+<td>我想換景點/飯店/節奏</td>
+<td>對話式修改、行程局部重算</td>
+<td>提高可控感</td>
+</tr>
+<tr>
+<td>訂購導流</td>
+<td>我要下單</td>
+<td>Booking.com、Skyscanner、GetYourGuide、Viator 等導流</td>
+<td>從 planning 進入 booking</td>
+</tr>
+<tr>
+<td>支援與記憶</td>
+<td>下次更懂我嗎</td>
+<td>Travel preference profiles、identity tags</td>
+<td>建立長期個人化</td>
+</tr>
+</tbody>
+</table></div>
+<p>官方隱私政策顯示，Layla 會處理 destination、dates、budget、preferences、number of travellers 等 trip details，也會處理 travel mood/vibe、preferred travel month、departure city、budget range 等 travel planning parameters，並以 destination matching inputs 進行目的地推薦（<span class="tier tier-confirmed">confirmed</span>）。</p>
+<h3 id="33-b2c-confirmed-via-google-play">3.3 B2C 功能盤點（<span class="tier tier-confirmed">confirmed</span> via 官網 / Google Play，例外另注）</h3>
+<ul>
+<li>航班價格預測引擎（Flight Prediction Engine）：預測價格走勢、提示何時買最划算</li>
+<li>Smart Hotel Search：用自然語言下條件（例：「找一間有海景和頂樓泳池的飯店」），依預算／設施／評分篩選</li>
+<li>活動與體驗預訂：即時票價，供給端接 GetYourGuide（早期亦有 Viator）</li>
+<li>租車與機場／城際接送</li>
+<li>16 種語言的對話式規劃</li>
+<li>即時改行程：換掉博物館改成美食導覽，系統自動重排時程、路線與費用</li>
+<li>可下載 PDF 行程，供離線使用或分享</li>
+<li>願望清單（virtual travel planner bucketlist）與好友協作共編行程；對話紀錄保存在個人檔案可隨時續聊</li>
+<li>多城市行程與路線最佳化（Roam Around 併入後的主打）</li>
+<li>PriceLock 演算法 24/7 追蹤價格（<span class="tier tier-estimated">estimated</span>——僅見於第三方評測，官方頁未直接命名）</li>
+<li>入口通路：web、行動 app、Instagram DM（@justasklayla）、ChatGPT integration</li>
+</ul>
+<h3 id="34-b2b">3.4 B2B 機制——白標與代理人市集（最容易被忽略的一半）</h3>
+<p><strong>企業白標（enterprise.layla.ai）</strong>：
+- 對象：DMO（目的地行銷組織）、飯店集團、旅遊品牌
+- 全漏斗、超個人化的企業白標方案——可整合客戶自有庫存、調整為品牌語氣、零到極少程式碼導入
+- 以 Content Intelligence 收斂旅客原型（traveler archetypes）
+- 背後是 200 萬支以上、經授權、打標、審核的高品質影片庫（品牌自述）</p>
+<p><strong>代理人市集（layla.ai/partners）</strong>：
+- 讓個別旅行社／旅遊顧問將 Layla 規劃的旅程變現——成交歸代理、毛利留在代理手上
+- 效果數據（創辦人自述，未經獨立驗證）：過去代理花大量時間替最終不下單的客人做提案，轉換率可能低到 5%；現在 AI 先過濾早期詢問、只把認真的旅客交給人工代理，「與我們合作的人工代理拿到 5 倍的 leads」</p>
+<p><strong>機制總結</strong>：Layla 同時跑 <strong>B2C 流量品牌</strong>（自有 app / web / IG）與 <strong>B2B2C 基礎設施</strong>（白標 + 代理分流），用同一套對話引擎餵兩邊。</p>
+<hr />
+<h2 id="4-user-flow"><span class="h2-num">04</span><span class="h2-text">User Flow 拆解</span></h2>
+<h3 id="41-flow-a">4.1 Flow A：靈感型使用者——還不知道去哪裡</h3>
+<p>這是 Layla 最重要的差異化場景。傳統 OTA 通常要求使用者先輸入目的地、日期、人數；但 Layla 反過來，允許使用者從模糊需求開始，例如：「我想二月去一個溫暖、適合親子、不需要走太多路的地方。」</p>
+<pre><code>進入首頁 / App
+→ 看到目的地短影音或提示語
+→ 選擇 Surprise me / Inspire me / Create a new trip
+→ AI 詢問月份、天數、人數、預算、旅行風格
+→ 系統萃取偏好與限制
+→ 推薦目的地候選
+→ 使用者選擇目的地
+→ 進入 itinerary 生成
+</code></pre>
+<p>UIUX 重點：降低第一步摩擦。使用者不需要先打開 20 個分頁，也不需要知道具體目的地，只要表達情境、感覺與限制即可。</p>
+<blockquote>
+<p><strong>設計觀點</strong>：這裡的 UIUX 本質是——把搜尋框改成需求訪談，把目的地從 input 變成 output。</p>
+</blockquote>
+<h3 id="42-flow-b">4.2 Flow B：目的地明確型使用者——已經知道要去哪裡</h3>
+<p>這類使用者已經有目的地，例如「東京 5 天 4 夜」、「義大利蜜月」、「冰島 road trip」。Layla 的價值是快速從目的地跳到可執行行程。</p>
+<pre><code>輸入目的地
+→ 輸入日期 / 天數 / 人數 / 預算 / 旅行風格
+→ Layla 產生 day-by-day itinerary
+→ 顯示每日活動、餐廳、住宿、交通
+→ 使用者要求修改
+→ Layla 局部調整行程
+→ 進入價格比較與訂購導流
+</code></pre>
+<p>傳統旅遊網站通常是先查機票、再查飯店、再查景點、再自己排順序。Layla 則把這些拆散的任務合成一個 itinerary canvas。</p>
+<h3 id="43-flow-c">4.3 Flow C：訂購型使用者——比較價格、確認可訂性</h3>
+<p>Layla 的 Google Play 頁面提到，它與 Skyscanner、Booking.com 合作抓取 live prices，並把 flights 與 hotels 組織在一處，避免使用者在多個分頁間來回切換。</p>
+<pre><code>行程生成完成
+→ 顯示 flights / hotels / activities 選項
+→ 顯示 live price / availability
+→ 使用者比較方案
+→ 點擊供應商連結
+→ 導往 Skyscanner / Booking.com / GetYourGuide / Viator 等平台
+→ 完成訂購或進一步確認
+</code></pre>
+<p>這裡的重點不是「AI 回答得好不好」，而是 AI 建議能不能被交易化。一般 LLM 可以說「你可以住新宿」，但 Layla 的方向是：「這幾間新宿飯店符合你的預算、可訂、有價格，且能放進你的 5 天行程中。」</p>
+<h3 id="44-flow-d">4.4 Flow D：個人化與記憶型使用者——下次更懂自己</h3>
+<p>Layla 隱私政策顯示，它會從聊天與旅行規劃資料中 derive and store travel preference profiles，也可能從對話中產生 traveler identity tags，並允許使用者在 profile settings 中編輯與刪除。</p>
+<pre><code>使用者完成一次或多次規劃
+→ 系統萃取偏好
+→ 建立 travel preference profile
+→ 下次規劃時預填或影響推薦
+→ 使用者可編輯 / 刪除偏好資料
+</code></pre>
+<p>這裡的關鍵是 AI 記憶的透明度與可控性。如果使用者不知道 AI 記了什麼，容易產生不信任；但如果把偏好標籤視覺化，AI 個人化就會從黑箱變成可編輯的 profile。</p>
+<h3 id="45-user-flow-framework">4.5 完整 User Flow Framework（八步整合）</h3>
+<pre><code>1. 啟動
+   ├─ 從 App / Web / Instagram / ChatGPT integration 進入
+   └─ 看見 prompt、短影音、目的地靈感
+
+2. 表達需求
+   ├─ 已知目的地：直接輸入目的地
+   └─ 未知目的地：輸入情境、月份、預算、同行者、限制
+
+3. 偏好萃取
+   ├─ 系統抓取 dates、budget、travellers、style
+   ├─ 產生 preference tags
+   └─ 必要時追問缺漏資訊
+
+4. 目的地 / 行程產生
+   ├─ 若無目的地：先推薦 destination candidates
+   ├─ 若有目的地：直接產生 itinerary
+   └─ 產生日程、活動、餐廳、住宿、交通
+
+5. 視覺化與比較
+   ├─ 每日行程卡
+   ├─ 地圖 / 路線
+   ├─ 飯店 / 航班 / 活動商品卡
+   └─ 價格與可訂狀態
+
+6. 修改與重算
+   ├─ 換飯店 / 換景點
+   ├─ 降低預算 / 放慢節奏
+   └─ 增加 / 刪除天數
+
+7. 訂購導流
+   ├─ 航班：Skyscanner 等
+   ├─ 飯店：Booking.com 等
+   ├─ 活動：GetYourGuide / Viator 等
+   └─ 可能搭配人工支援
+
+8. 留存與再個人化
+   ├─ 保存 itinerary
+   ├─ 建立 travel preference profile
+   ├─ 支援 bucketlist / sharing
+   └─ 下次推薦更個人化
+</code></pre>
+<p>這個 flow 的設計重點是：把原本分散在 Google、Instagram、OTA、Google Maps、旅遊部落格、Excel/Notion 裡的行程規劃工作，收斂到一個對話式畫布。</p>
+<hr />
+<h2 id="5-layla-uiux"><span class="h2-num">05</span><span class="h2-text">Layla 的 UIUX 八層框架</span></h2>
+<h3 id="51-entry-layer">5.1 Entry Layer：入口層</h3>
+<p>Layla 的入口不是只有搜尋框，而是多入口設計：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>入口</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Chat input</td>
+<td>讓使用者直接說需求</td>
+</tr>
+<tr>
+<td>Destination video</td>
+<td>讓使用者從靈感開始</td>
+</tr>
+<tr>
+<td>Suggested prompts</td>
+<td>降低「不知道怎麼問」的門檻</td>
+</tr>
+<tr>
+<td>Instagram / social content</td>
+<td>把社群靈感導入規劃</td>
+</tr>
+<tr>
+<td>App / web / ChatGPT integration</td>
+<td>擴大觸點</td>
+</tr>
+</tbody>
+</table></div>
+<p>UIUX 啟示：旅遊探索不是標準搜尋行為。很多使用者不是「查詢」，而是「被觸發」。入口設計不能只有目的地、日期、人數，也應加入「我想放鬆」、「我想帶小孩」、「我想找二月溫暖地方」等意圖入口。</p>
+<h3 id="52-conversation-layer">5.2 Conversation Layer：對話層</h3>
+<p>Layla 的聊天不是閒聊，而是需求萃取工具——把自然語言轉成結構化欄位：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>使用者語句</th>
+<th>系統應萃取的欄位</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>二月想去溫暖地方</td>
+<td>月份、氣候偏好</td>
+</tr>
+<tr>
+<td>帶兩個小孩</td>
+<td>同行者、家庭屬性</td>
+</tr>
+<tr>
+<td>不想走太多路</td>
+<td>體力限制、交通需求</td>
+</tr>
+<tr>
+<td>預算不要太高</td>
+<td>預算敏感度</td>
+</tr>
+<tr>
+<td>想看自然景觀</td>
+<td>旅遊主題</td>
+</tr>
+<tr>
+<td>不要太趕</td>
+<td>行程密度</td>
+</tr>
+<tr>
+<td>想住漂亮一點</td>
+<td>飯店風格</td>
+</tr>
+</tbody>
+</table></div>
+<p>UIUX 啟示：對話層不能只是一個 chat window，應該搭配「已理解資訊」的即時展示，讓使用者知道 AI 目前掌握哪些資訊，也能直接修正誤解。例如：</p>
+<pre><code>已掌握：
+- 出發月份：2 月
+- 人數：2 大 2 小
+- 預算：中低
+- 偏好：自然、親子、溫暖
+- 限制：少走路、交通簡單
+</code></pre>
+<h3 id="53-preference-layer">5.3 Preference Layer：偏好層</h3>
+<p>Layla 的核心不是目的地，而是偏好與身份。2026 年新聞稿主打 identity-first travel planning——許多旅客不是以目的地開始，而是以身份、同行者、限制和旅行需求開始。</p>
+<pre><code>User Profile
+├─ 基本條件：出發地、月份、天數、人數、預算
+├─ 同行者：solo、couple、family、friends、elderly
+├─ 旅行風格：relax、adventure、culture、food、nature
+├─ 限制條件：步行距離、飲食、無障礙、兒童友善
+├─ 商品偏好：精品飯店、平價住宿、直飛、少轉機
+├─ 節奏偏好：緊湊、適中、慢遊
+└─ 美感偏好：海島、城市、山景、歷史感、設計感
+</code></pre>
+<p>UIUX 啟示：偏好不應藏在後台，而應變成可操作元件，例如 tag chip、slider、toggle、preference card、editable profile、trip style presets。</p>
+<h3 id="54-destination-matching-layer">5.4 Destination Matching Layer：目的地匹配層</h3>
+<p>Layla 的重要突破：目的地不一定是使用者輸入，而是 AI 根據限制產出的結果。傳統流程是「先選目的地 → 再篩選商品」；Layla 流程是「先描述情境與限制 → 系統推薦目的地 → 再生成行程」。推薦頁示意：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>目的地</th>
+<th>推薦理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>沖繩</td>
+<td>2 月氣候較溫暖、親子友善、移動距離短</td>
+</tr>
+<tr>
+<td>新加坡</td>
+<td>交通簡單、親子設施多、餐飲選擇多</td>
+</tr>
+<tr>
+<td>峴港</td>
+<td>預算相對友善、有海邊與自然景點</td>
+</tr>
+</tbody>
+</table></div>
+<p>UIUX 啟示：目的地推薦頁不應只是城市清單，而要說明「為什麼推薦」。AI 推薦如果只給答案，信任感不夠；必須給 reasoning summary，但不必暴露過多技術細節。</p>
+<h3 id="55-itinerary-canvas-layer">5.5 Itinerary Canvas Layer：行程畫布層</h3>
+<p>Layla 的 itinerary 不是文章，而是可編輯的產品畫布：</p>
+<pre><code>Trip Overview
+├─ 目的地、日期 / 天數
+├─ 預估總價、行程節奏
+├─ 每日摘要
+├─ 航班、飯店、活動、餐廳
+├─ 地圖
+└─ 訂購 CTA
+</code></pre>
+<p>行程畫布必須同時滿足三件事：<strong>可讀、可改、可訂</strong>。這比單純聊天回答難很多，因為它需要把文字、地圖、價格、庫存與使用者偏好放在同一個決策界面。</p>
+<h3 id="56-inventory-layer">5.6 Inventory Layer：供應與價格層</h3>
+<p>Layla 若要成為 AI travel agent，就不能停在建議層，必須接供應。官方網站露出 Viator、Skyscanner、GetYourGuide、Booking.com 作為 trusted travel partners；Google Play 頁面也提到與 Skyscanner、Booking.com 合作取得 live prices。商品卡示意：</p>
+<pre><code>推薦飯店 A
+- 為什麼適合：靠近 Day 2 / Day 3 景點
+- 價格：每晚 $X 起
+- 適合：親子、少步行
+- 可訂狀態：Available
+- CTA：查看房型
+</code></pre>
+<p>UIUX 啟示：商品卡片不能只是價格清單，而要放進行程語境。這比傳統 OTA 商品列表更有說服力，因為它不是孤立推薦，而是跟整份行程有關。</p>
+<h3 id="57-collaboration-layer">5.7 Collaboration Layer：收藏與分享層</h3>
+<p>Google Play 頁面提到 Layla 有 virtual travel planner bucketlist，使用者可以把潛在 trip picks 放進 bucketlist，並分享給 vacation buddies。旅遊決策常常不是單人決策，而是多人協商：</p>
+<pre><code>收藏 → 分享 → 留言 → 投票 → 修改 → 確認
+</code></pre>
+<p>UIUX 啟示：AI itinerary 不應只是個人結果，而應支援多人決策空間，讓產品從「AI 工具」變成「旅遊決策空間」。</p>
+<h3 id="58-trust-layer">5.8 Trust Layer：信任層</h3>
+<p>旅遊交易高風險，AI 不能只靠流暢回答建立信任。AI travel agent 的 UIUX 核心不是「看起來聰明」，而是讓使用者知道哪些是 AI 推薦、哪些是即時供應、哪些需要再次確認、哪些可以直接訂：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>風險</th>
+<th>UIUX 補強</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>價格可能變動</td>
+<td>顯示更新時間</td>
+</tr>
+<tr>
+<td>庫存可能失效</td>
+<td>顯示 availability status</td>
+</tr>
+<tr>
+<td>簽證/入境規定可能錯</td>
+<td>導向官方來源</td>
+</tr>
+<tr>
+<td>AI 可能排太滿</td>
+<td>顯示行程密度</td>
+</tr>
+<tr>
+<td>交通時間不確定</td>
+<td>顯示估算來源</td>
+</tr>
+<tr>
+<td>使用者不信任自動訂購</td>
+<td>加入人工支援或確認步驟</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="6"><span class="h2-num">06</span><span class="h2-text">技術拆解（公開聲明 + 可見功能反推）</span></h2>
+<p>Layla 沒有工程部落格，技術線索來自創辦人訪談、官方聲明、隱私政策與產品行為反推。逐項標注證據等級：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>技術組件</th>
+<th>內容</th>
+<th>證據等級</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>底層模型供應商</td>
+<td>隱私政策明列第三方 AI providers：<strong>OpenAI / ChatGPT 與 Google / Gemini</strong>；會傳送 chat content、AI-generated responses、conversation session metadata、trip details 給第三方 AI 服務</td>
+<td><strong><span class="tier tier-confirmed">confirmed</span></strong>（官方隱私政策；本次彙整的關鍵升級）</td>
+</tr>
+<tr>
+<td>LLM + 自建推薦引擎</td>
+<td>LLM 負責理解／敘事，但推薦引擎是自建的——排序與供給匹配是自有層</td>
+<td><span class="tier tier-confirmed">confirmed</span>（創辦人自述）</td>
+</tr>
+<tr>
+<td>視覺技術（vision tech）</td>
+<td>建立視覺技術以回答「給我看起來像火星的目的地」這類查詢，或依照片／影片找相似地點</td>
+<td><span class="tier tier-confirmed">confirmed</span> 為「2023 宣稱在建」；2026 實際上線深度 <span class="tier tier-unknown">unknown</span></td>
+</tr>
+<tr>
+<td>影片內容資產</td>
+<td>200 萬支以上經授權、打標、審核的影片庫，源頭是 Beautiful Destinations 的內容網路。影片打標（地點、氛圍、體驗類型）是推薦引擎的特徵來源</td>
+<td><span class="tier tier-confirmed">confirmed</span>（官方企業頁；品牌自述未經獨立驗證）</td>
+</tr>
+<tr>
+<td>Identity-first / 微分眾</td>
+<td>平台已映射超過 1,400 個旅客微分眾——涵蓋無障礙需求、飲食限制、家庭組成、預算敏感度、美學偏好等傳統目的地搜尋無法承接的維度。本質是把 30M 對話訊息蒸餾成結構化使用者分類體系</td>
+<td><span class="tier tier-confirmed">confirmed</span>（官方 PR；品牌自述）</td>
+</tr>
+<tr>
+<td>偏好與身份標籤</td>
+<td>隱私政策提到 traveller identity tags 可從對話中被推導，並可在 app 中編輯或刪除；derived travel preference profiles 保留到使用者刪除帳號或要求刪除——個人化不只是 session-based，而是長期 profile</td>
+<td><span class="tier tier-confirmed">confirmed</span>（官方隱私政策）</td>
+</tr>
+<tr>
+<td>航班價格預測</td>
+<td>創辦人自述聚焦於做出最好的航班預測模型；前端呈現為「何時買最划算」</td>
+<td><span class="tier tier-confirmed">confirmed</span> 存在；模型方法 <span class="tier tier-unknown">unknown</span></td>
+</tr>
+<tr>
+<td>即時供給整合</td>
+<td>與 Skyscanner、Booking.com 等夥伴整合即時價格與庫存，生成行程時拉取即時報價；活動端接 GetYourGuide / Viator。需透過供應商 API、affiliate feed、deep link 或合作夥伴資料取得</td>
+<td><span class="tier tier-confirmed">confirmed</span></td>
+</tr>
+<tr>
+<td>Human-in-the-loop</td>
+<td>創辦人公開主張「規劃從來不是難點，執行才是」——旅遊業充滿法規、金流、供應商、許可與臨時變動，執行對 LLM 的難度遠高於多數人想像，因此把人工介入帶進產品。複雜／高價行程分流給真人代理（即 3.4 節的代理市集）</td>
+<td><span class="tier tier-confirmed">confirmed</span></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="61-roam-around">6.1 行程生成引擎（Roam Around 收購的技術意涵）</h3>
+<p>Roam Around 的收購是重要訊號。Layla 原本強在 social、flight prediction、hotels、Skyscanner / Booking.com partnership；Roam Around 則強在 itinerary product，並整合 Viator、餐廳等資料。兩者結合後，Layla 才能從靈感、規劃走到可訂購商品。行程生成需融合：</p>
+<pre><code>目的地資料 + 景點/活動資料 + 餐廳/住宿資料 + 航班/交通資料
++ 使用者偏好 + 預算限制 + 天數限制 + 路線合理性 + AI 文字生成
+</code></pre>
+<h3 id="62-estimated">6.2 技術定位判讀（<span class="tier tier-estimated">estimated</span>）</h3>
+<p>Layla 的技術重心不在模型本身（隱私政策已證實底層是 OpenAI / Gemini），而在三個資料層——</p>
+<ol>
+<li><strong>打標影片庫</strong>：內容 → 意圖的對應</li>
+<li><strong>1,400 微分眾的身份建模</strong>：對話 → 人的對應</li>
+<li><strong>供給端即時整合與預測</strong>：人 → 可訂庫存的對應</li>
+</ol>
+<p>LLM 只是黏合劑。真正的壁壘是 prompt / workflow orchestration、travel-specific data structure、destination matching、preference profile、itinerary generation logic、supplier integration 與 UIUX productization。這也解釋了為什麼它不申請專利：可防禦資產是資料與夥伴關係，不是演算法。</p>
+<h3 id="63-confirmed-as">6.3 技術短板（第三方評測交叉，<span class="tier tier-confirmed">confirmed</span> as 評論存在）</h3>
+<ul>
+<li>適合要靈感與文化指引的人，但行程結構得自己後續搭建（Jotform 評測）</li>
+<li>速度與易用優先於可稽核性（auditability）——適合從模糊意圖快速到初版行程，但不擅長解釋「為什麼這條路線比另一條好」（SearchSpot 評測）</li>
+<li>完整即時價格與行程客製需付費：Premium $49/年（官方 FAQ，<span class="tier tier-confirmed">confirmed</span>）；另有第三方來源稱 $9.99/月起（低可信 <span class="tier tier-estimated">estimated</span>，與官方口徑衝突）</li>
+</ul>
+<hr />
+<h2 id="7-ip"><span class="h2-num">07</span><span class="h2-text">專利、商標與 IP</span></h2>
+<h3 id="71-confirmed-by-absence">7.1 專利狀況（confirmed-by-absence）</h3>
+<p>在 Google Patents 以 assignee 與關鍵字交叉檢索後，<strong>未發現任何以 Layla GmbH / Layla AI GmbH 名義公開的專利申請或授權專利</strong>。有媒體與第三方資料曾提到 Layla 的 "patented technology"，但未找到可穩定對應的公開專利號、申請號或專利全文——此類說法不可採信為已驗證護城河。</p>
+<p>Crunchbase 引用的 IPqwery 紀錄指向「Scientific and electric apparatus and instruments」——這是商標 Nice 分類第 9 類的典型描述，即 Layla 的 IP 佈局是<strong>商標而非專利</strong>。</p>
+<blockquote>
+<p>標注：「無專利」屬 confirmed-by-absence；受專利 18 個月公開期限制，無法排除尚未公開的申請。</p>
+</blockquote>
+<h3 id="72-confirmed">7.2 商標狀況（<span class="tier tier-confirmed">confirmed</span>）</h3>
+<p>英國 Intellectual Property Office 的 Trade Mark Journal 顯示，Layla AI GmbH 有一筆 Layla 相關商標項目，類別包含 9、35、39、41、42、43，涵蓋軟體、旅遊、平台與住宿/餐飲相關服務類別。這代表 Layla 在品牌與服務類別保護上相對積極，但商標保護的是品牌識別，不等同於技術專利。</p>
+<blockquote>
+<p><strong>保守判斷</strong>：Layla 目前可確認的 IP 優勢偏向品牌、商標、資料、流程、供應商關係與產品體驗，而不是已公開可驗證的專利壁壘。零專利、全押資料資產＋內容資產＋通路股東——對 LLM 應用層公司，這可能是常態而非例外。</p>
+</blockquote>
+<hr />
+<h2 id="8"><span class="h2-num">08</span><span class="h2-text">核心競爭力</span></h2>
+<h3 id="81">8.1 體驗範式轉換：從搜尋式旅遊轉向對話式旅遊</h3>
+<pre><code>傳統 OTA：目的地 → 日期 → 人數 → 商品列表 → 篩選 → 下單
+Layla：  情境 / 身份 / 限制 → AI 理解 → 目的地推薦 → 行程生成 → 可訂商品
+</code></pre>
+<p>Layla 不是等使用者已經知道目的地後才接住搜尋，而是在目的地尚未明確前，就從使用者的身份、同行者、預算、限制與情緒需求切入。</p>
+<h3 id="82">8.2 五大防禦資產（依防禦強度排序）</h3>
+<p><strong>1. 內容資產 × 創作者經濟的結構性綁定（最強）</strong>
+投資人 Hoberman 直言：透過 Beautiful Destinations 龐大的內容庫，Layla 與所有競爭者形成差異化。200 萬支授權影片不是「裝飾」，是把社群靈感（IG / TikTok 場景）接進交易漏斗的管道——這是 Mindtrip、Wanderlog 等純工具型對手沒有的入口。這讓 Layla 比一般 AI trip planner 更接近「Instagram / TikTok 靈感 → AI 幫你理解想去哪 → 變成 itinerary → 接到 booking」的完整鏈路。</p>
+<p><strong>2. 對話資料飛輪（identity-first 資產）</strong>
+無目的地開場的對話從 2023 年的約 12% 三倍成長到超過 40%——這代表使用者把「我是誰、我要什麼感覺」的決策權交給 Layla，而非帶著答案來比價。這類資料 OTA 拿不到（OTA 的查詢天生帶目的地），是 Layla 最獨特的資料資產。1,400 微分眾意味著未來旅遊推薦不是只依目的地分類，而是依「人 × 情境 × 限制 × 預算 × 風格」分類。</p>
+<p><strong>3. 投資人即通路（策略股東組合）</strong>
+種子輪是 Booking / Skyscanner / lastminute 創辦人 + Paris Hilton（流量）；2026 策略輪是 United Airlines Ventures（航空供給端）+ 百度資本（中國 / AI）+ INCE Capital。股東名單本身就是供給整合與分銷的選擇權。</p>
+<p><strong>4. 雙邊模式的避險結構</strong>
+B2C 燒品牌、B2B 白標收現金流、代理市集做高價值長尾。當 Airbnb、Booking.com、Skyscanner、Expedia 都已推出對話式旅遊介面，Layla 可以從「跟 OTA 正面對打」轉身為「賣鏟子給怕被 OTA 跳過的 DMO 與品牌」。</p>
+<p><strong>5. Human-in-the-loop 的務實路線（差異化論述）</strong>
+在全行業吹捧 full-agentic 的時候，Saeed 公開押注執行端需要真人——他不認為人會消失在預訂流程中，尤其是複雜的多城市行程（「我不認為人們會叫 AI agent 今晚就訂下一個多日 safari」）。這讓 Layla 在高客單、高複雜度市場（也就是利潤所在）有一條對手較少的路。</p>
+<h3 id="83">8.3 可訂購行程，而不是純建議</h3>
+<p>ChatGPT 可以給你「東京 5 天 4 夜建議」，但 Layla 的方向是把建議接到航班、飯店、活動、餐廳、地圖、價格、可訂狀態與訂購連結。這讓它更像 travel commerce layer，而不是內容工具。</p>
+<h3 id="84">8.4 弱點清單（平衡視角）</h3>
+<ul>
+<li>無已公開可驗證的專利護城河</li>
+<li>底層模型依賴外部供應商（OpenAI / Gemini，隱私政策證實）</li>
+<li>行程邏輯嚴謹度與可稽核性輸給工具型對手</li>
+<li>募資規模（累計約 $3.3M + 7 位數策略輪）對比美系對手偏小</li>
+<li>最大依賴風險：Booking / Skyscanner 既是夥伴又是競爭者</li>
+</ul>
+<hr />
+<h2 id="9"><span class="h2-num">09</span><span class="h2-text">市場與競局</span></h2>
+<p><strong>市場框架</strong>：旅遊規劃是一個失敗案例多到被投資人稱為「墳場（the graveyard）」的領域，而如今巨頭全部進場做 AI 規劃工具，墳場正在變成紅海。Saeed 對戰場的定義：這些公司多年來重度依賴 Google 流量，現在的戰役轉向更具策略性的問題——<strong>誰擁有旅客關係</strong>。</p>
+<p>Layla 官方論述進一步主張：傳統 OTA 已承認自然搜尋流量下滑，旅客正轉向對話式 AI 介面規劃行程；旅遊的轉變映照整個電商的轉移——商品發現越來越從 AI 開始而非關鍵字查詢。</p>
+<blockquote>
+<p>注意：此為 Layla 的 PR 敘事，方向有公開佐證但幅度未經獨立驗證。</p>
+</blockquote>
+<p><strong>競局分層（2026 現況）</strong>：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>層</th>
+<th>玩家</th>
+<th>與 Layla 的關係</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OTA 巨頭</td>
+<td>Booking、Expedia（Romie）、Airbnb、Skyscanner 的對話式介面</td>
+<td>既是供給夥伴又是正面競爭者；流量與庫存碾壓，但缺社群內容入口</td>
+</tr>
+<tr>
+<td>通用 AI</td>
+<td>ChatGPT、Gemini</td>
+<td>2026 年主流用法仍是分層的：通用 AI 做前期研究、專用工具做行程結構、OTA 做實際預訂——Layla 的賭注是把這三層收進一個產品</td>
+</tr>
+<tr>
+<td>垂直工具</td>
+<td>Mindtrip（地圖視覺／協作，2025 Fast Company 創新獎）、Wanderlog（邏輯嚴謹／自助路線）、Wonderplan、iplan、GuideGeek（WhatsApp / IG 通路、同樣走影音）、MonkeyTravel 等</td>
+<td>評測共識：Layla 強在快速、對話式、對預訂友善的休閒規劃；Mindtrip 強在地圖導向與協作；Wanderlog 強在既有計畫的整理與預算可視</td>
+</tr>
+<tr>
+<td>B2B 賦能</td>
+<td>Flyr、Mindtrip 企業版、各 white-label 旅遊技術商</td>
+<td>enterprise.layla.ai 的直接戰場</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>市場定位</strong>：Layla 不適合被單純歸類為 OTA，也不只是 AI chatbot。它比較像 <strong>AI-native travel concierge + itinerary commerce platform</strong>，站在社群平台、AI assistant 與 OTA/旅遊平台的交界：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>類型</th>
+<th>Layla 借用的能力</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>社群平台</td>
+<td>短影音靈感、creator content</td>
+</tr>
+<tr>
+<td>AI assistant</td>
+<td>對話、偏好萃取、自然語言修改</td>
+</tr>
+<tr>
+<td>OTA / 旅遊平台</td>
+<td>航班、飯店、活動、價格與導流</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Layla 在競局中的真實位置（<span class="tier tier-estimated">estimated</span>）</strong>：不是功能最強的規劃器，而是「社群靈感 → 可訂行程」轉換率最高的入口之一。它的對標其實不是 Wanderlog，而是「TikTok 存了 50 支旅遊影片之後的下一步」這個還沒有霸主的場景。</p>
+<hr />
+<h2 id="10-ta"><span class="h2-num">10</span><span class="h2-text">TA 與商業模式</span></h2>
+<h3 id="101-ta">10.1 TA 分層</h3>
+<p><strong>B2C 核心</strong>（<span class="tier tier-confirmed">confirmed</span> 方向 / <span class="tier tier-estimated">estimated</span> 比例）：
+- 社群靈感驅動的旅客——創立論述即「疫情後大量使用者依 Instagram 與 TikTok 上看到的內容決定旅行，而數十億美元的旅遊交易源自社群生態卻從未被承接」
+- 畫像：視覺優先、目的地未定、討厭開 20 個分頁做功課的千禧／Z 世代休閒旅客
+- 16 種語言支援指向全球市場而非單一區域
+- 官方宣稱逾 110 萬旅客使用、平均 4.9 星（較早官網口徑）；2026-03 官方 PR 與創辦人聲明為 5M+ travelers、2M+ trips（皆品牌自述）
+- 具體年齡／地區分布：<strong><span class="tier tier-unknown">unknown</span></strong>（無公開資料）</p>
+<p><strong>TA × 痛點 × 對應價值</strong>：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>TA</th>
+<th>需求痛點</th>
+<th>Layla 對應價值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>社群靈感型旅客</td>
+<td>被短影音吸引，但不知道怎麼排</td>
+<td>Destination video + AI planning</td>
+</tr>
+<tr>
+<td>自由行新手</td>
+<td>不知道怎麼查資料、怕漏細節</td>
+<td>對話式規劃 + day-by-day itinerary</td>
+</tr>
+<tr>
+<td>親子家庭</td>
+<td>要考慮小孩、步行、飯店位置、休息時間</td>
+<td>Family trip planner、downtime、親子活動</td>
+</tr>
+<tr>
+<td>情侶 / 蜜月</td>
+<td>想要浪漫、有質感、特殊體驗</td>
+<td>Boutique hotels、romantic activities</td>
+</tr>
+<tr>
+<td>多城市旅客</td>
+<td>路線、交通、住宿切換複雜</td>
+<td>Multi-city / road trip route optimization</td>
+</tr>
+<tr>
+<td>預算敏感族</td>
+<td>想找便宜但不想犧牲體驗</td>
+<td>Live price comparison</td>
+</tr>
+<tr>
+<td>高複雜需求旅客</td>
+<td>同行者偏好多、限制多</td>
+<td>Identity-first / constraint-based planning</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>B2C 延伸</strong>：1,400 微分眾的存在說明 TA 正從「年輕社群族」擴張到無障礙、親子、飲食限制等傳統搜尋服務不好的長尾人群——這是 identity-first 策略的商業意涵。</p>
+<p><strong>B2B</strong>：DMO、飯店集團、旅遊品牌（白標）；個人旅遊顧問與旅行社（代理市集）；航空（United 入股暗示的方向）。</p>
+<h3 id="102-estimated">10.2 收入結構（<span class="tier tier-estimated">estimated</span> 拼圖）</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>模式</th>
+<th>說明</th>
+<th>證據等級</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>預訂佣金 / affiliate 分成</td>
+<td>Booking.com 飯店、Skyscanner 航班起家，活動端 GetYourGuide / Viator；創辦人並表明規模化後可能開發個人化廣告等變現管道</td>
+<td><span class="tier tier-confirmed">confirmed</span> 機制、分潤比例 <span class="tier tier-unknown">unknown</span></td>
+</tr>
+<tr>
+<td>消費者訂閱（Premium）</td>
+<td>官方 FAQ：免費工具 + optional upgrades，$49/year 解鎖 premium planning features（即時價格全功能、會員折扣）</td>
+<td><strong><span class="tier tier-confirmed">confirmed</span></strong>（官方 FAQ）；第三方 $9.99/月口徑衝突，低可信</td>
+</tr>
+<tr>
+<td>企業白標授權</td>
+<td>enterprise.layla.ai 白標方案</td>
+<td>機制 <span class="tier tier-confirmed">confirmed</span>、金額 <span class="tier tier-unknown">unknown</span></td>
+</tr>
+<tr>
+<td>代理市集分潤</td>
+<td>成交歸代理、毛利留代理；Layla 的抽成結構未公開</td>
+<td>機制 <span class="tier tier-confirmed">confirmed</span>、抽成 <span class="tier tier-unknown">unknown</span></td>
+</tr>
+<tr>
+<td>Concierge / human support</td>
+<td>自家 blog 主張 human-in-the-loop 與 trip support，可能延伸高價值服務</td>
+<td><span class="tier tier-estimated">estimated</span></td>
+</tr>
+<tr>
+<td>資料 / 個人化護城河</td>
+<td>長期累積使用者偏好與旅遊情境資料，提升推薦與轉換（間接變現）</td>
+<td><span class="tier tier-estimated">estimated</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>第三方營收估算 $2.2M–$2.8M ARR（2025）——僅供量級參考（<span class="tier tier-estimated">estimated</span>，低可信度）。</p>
+<hr />
+<h2 id="11-uiux"><span class="h2-num">11</span><span class="h2-text">UIUX 可借鏡框架</span></h2>
+<h3 id="111-chatbot">11.1 不要先做 Chatbot，要先定義「旅行決策框架」</h3>
+<p>很多 AI 旅遊產品失敗，是因為只做了一個聊天框。但 Layla 的邏輯其實是：偏好萃取、目的地匹配、行程骨幹、供應商品、價格驗證、訂購導流、個人化記憶。真正要設計的是「決策流程」，不是「聊天介面」。</p>
+<h3 id="112-trip-skeleton">11.2 建立行程骨幹（Trip Skeleton）</h3>
+<pre><code>Trip
+├─ Destination
+├─ Duration
+├─ Traveler Type
+├─ Budget Band
+├─ Travel Style
+├─ Pace
+├─ Transport Mode
+├─ Hotel Area
+├─ Daily Theme
+├─ Must-have Activities
+├─ Optional Activities
+├─ Risk Notes
+└─ Bookable Products
+</code></pre>
+<h3 id="113-ui">11.3 把 UI 拆成「聊天 + 卡片 + 地圖 + 商品」</h3>
+<pre><code>左側：AI 對話
+中間：行程卡片
+右側：地圖 / 價格 / 商品
+底部：可訂購 CTA
+</code></pre>
+<p>原因是：聊天適合收需求，卡片適合看結構，地圖適合理解路線，商品適合比較與下單，CTA 適合轉換。</p>
+<h3 id="114-ai">11.4 每一步都要讓使用者知道 AI 理解了什麼</h3>
+<pre><code>我目前理解你想要：
+- 5 天、親子、預算中等
+- 不要太趕、喜歡自然景觀、希望交通簡單
+</code></pre>
+<h3 id="115">11.5 把「推薦理由」做成標準元件</h3>
+<pre><code>推薦沖繩，因為：
+- 2 月氣候相對舒適
+- 親子活動多
+- 移動距離短
+- 預算比日本大城市友善
+</code></pre>
+<h3 id="116">11.6 行程密度要視覺化</h3>
+<p>旅遊產品很常出現 AI 排太滿的問題。可以設計「行程密度」指標，例如 Day 1 輕鬆、Day 2 中等、Day 3 偏滿，並顯示每日移動距離、步行量、景點數與親子適合度。</p>
+<h3 id="117-itinerary-product-collection">11.7 最終畫面要從 itinerary 走向 product collection</h3>
+<p>Layla 最值得借鏡的一點是：它不是停在行程，而是把行程接到 flights、hotels、activities。對旅遊業者來說，最終不應只是「這是你的行程建議」，而應該是「這是你的行程，以下是符合這份行程的產品集合」：</p>
+<pre><code>AI itinerary → dynamic product collection
+→ package / hotel / flight / activity recommendation → booking
+</code></pre>
+<hr />
+<h2 id="12"><span class="h2-num">12</span><span class="h2-text">風險與限制</span></h2>
+<p><strong>12.1 技術壁壘不在模型</strong>：隱私政策證實底層使用 OpenAI / ChatGPT 與 Google / Gemini——底層語言模型不是它獨有資產。真正的壁壘在旅遊資料結構、偏好標籤、行程生成流程、供應商串接、社群內容入口、使用者行為資料與 UIUX 完整度。</p>
+<p><strong>12.2 專利壁壘未被公開證實</strong>：目前可確認的是商標與品牌保護，但沒有找到可直接對應的公開專利文件。不能過度解讀「patented technology」這類媒體或行銷說法。</p>
+<p><strong>12.3 供應鏈依賴外部平台</strong>：依賴 Skyscanner、Booking.com、GetYourGuide、Viator 等夥伴，受限於 API access、deep link 穩定性、價格更新頻率、庫存正確性、佣金條件、排序規則與售後責任歸屬。且 Booking / Skyscanner <strong>既是夥伴又是競爭者</strong>，是最大結構性風險。</p>
+<p><strong>12.4 AI 旅行規劃的可行性問題</strong>：旅行規劃牽涉交通、地理距離、營業時間、預算、天氣、簽證、同行者限制。只靠 LLM 生成，很容易產生看似合理但實際不可行的行程。需要的補位機制：路線檢查、價格檢查、庫存檢查、營業時間檢查、交通時間檢查、風險提示、人工或官方來源補位。</p>
+<p><strong>12.5 競局擠壓</strong>：OTA 巨頭流量與庫存碾壓、通用 AI 從上游截流、垂直工具在單點功能（地圖協作、邏輯嚴謹度）上更強；Layla 的募資規模對比美系對手偏小。</p>
+<hr />
+<h2 id="13"><span class="h2-num">13</span><span class="h2-text">策略觀察與設計啟示</span></h2>
+<h3 id="131-what-to-steal">13.1 策略觀察（What to steal，已依證據強度降級為觀察）</h3>
+<ol>
+<li>
+<p><strong>「無目的地開場」是一個可量測的北極星</strong>。Layla 把 destination-less 比例（12% → 40%）當成「搜尋典範崩解」的證據儀表。任何做旅遊對話入口的團隊都可以監測同一指標：使用者是帶答案來比價，還是帶身份來求解。前置條件：對話 log 要能分類開場意圖。</p>
+</li>
+<li>
+<p><strong>微分眾資產化</strong>。1,400 micro-segments 的本質是把對話資料蒸餾成可複用的人群本體論（ontology），同時餵 B2C 個人化與 B2B 白標賣點。邊界條件：需要量級夠大的對話資料與一致的標注紀律。</p>
+</li>
+<li>
+<p><strong>AI 分流 + 真人收尾的混合漏斗</strong>。「AI 過濾、真人成交、代理 5x leads」是把 AI 定位成 lead qualification 而非 booking automation——在高客單複雜行程（團體、多城市）尤其成立。此模式可遷移性高，但 5x 數字是創辦人單方自述，未經獨立驗證。</p>
+</li>
+<li>
+<p><strong>IP 策略的對照組</strong>：零專利、全押資料資產 + 內容資產 + 通路股東。對 LLM 應用層公司，這可能是常態而非例外——專利檢索撲空本身就是 LLM 應用層競爭邏輯的證據。</p>
+</li>
+</ol>
+<h3 id="132">13.2 對旅遊產品設計的啟示</h3>
+<p>如果要學 Layla，重點不是做一個「AI 問答機器人」，而是重構旅遊探索流程：</p>
+<pre><code>使用者輸入自然語言 → 系統萃取偏好 → 轉成結構化條件
+→ 推薦目的地 / 行程骨幹 → 對應產品集合
+→ 提供可修改、可比較、可訂購的體驗
+</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>設計方向</th>
+<th>價值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>從目的地搜尋改成情境探索</td>
+<td>承接還沒有明確目的地的使用者</td>
+</tr>
+<tr>
+<td>建立行程骨幹</td>
+<td>讓 AI 產出可控、可檢查、可轉商品</td>
+</tr>
+<tr>
+<td>偏好標籤化</td>
+<td>讓推薦可累積、可個人化</td>
+</tr>
+<tr>
+<td>行程密度視覺化</td>
+<td>解決旅遊規劃最常見的「太趕」問題</td>
+</tr>
+<tr>
+<td>商品集合動態生成</td>
+<td>把 AI 規劃接到銷售</td>
+</tr>
+<tr>
+<td>對話 + 卡片 + 地圖混合 UI</td>
+<td>兼顧輸入彈性與決策效率</td>
+</tr>
+<tr>
+<td>顯示推薦理由</td>
+<td>提高使用者信任</td>
+</tr>
+<tr>
+<td>保留人工/官方確認</td>
+<td>補足 AI 在交易與責任上的不足</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="14"><span class="h2-num">14</span><span class="h2-text">證據紀律與批判修正摘要</span></h2>
+<ul>
+<li><strong>本次彙整升級</strong>：底層模型供應商由 <span class="tier tier-unknown">unknown</span> 升級為 <span class="tier tier-confirmed">confirmed</span>（隱私政策明列 OpenAI / Gemini）；Premium $49/年由 <span class="tier tier-estimated">estimated</span> 升級為 <span class="tier tier-confirmed">confirmed</span>（官方 FAQ 佐證）。</li>
+<li>「PriceLock 演算法」與「$9.99/月訂閱」均只見於第三方評測／目錄站，未獲官方頁面直接佐證，維持 <span class="tier tier-estimated">estimated</span>；$9.99/月與官方 $49/年口徑衝突，視為低可信。</li>
+<li>第三方 ARR 估算（$2.2M / $2.8M）兩源不一致、方法不透明（其一甚至誤標 bootstrapped），為低可信度 <span class="tier tier-estimated">estimated</span>，僅供量級。</li>
+<li>「40% 無目的地開場」「$1B 規劃價值」「1,400 微分眾」「110 萬／500 萬旅客」「200 萬 trips」「代理 5x leads」「200 萬影片庫」全部為品牌自述（PR / 官網 / 創辦人訪談），未經獨立驗證——保留為 confirmed-as-claim，不可當作經審計數據引用。</li>
+<li>「OTA 自然搜尋流量下滑」是 Layla PR 的敘事框架，方向有公開討論支撐，但本報告未獨立查證各 OTA 流量數據，屬敘事性觀察。</li>
+<li>「無專利」是檢索撲空的結論，受 18 個月專利公開期限制，無法排除未公開申請；媒體「patented technology」說法無法對應任何公開專利號，不採信。</li>
+<li>vision tech（以圖搜目的地）為 2023 年「宣稱在建」，2026 年實際上線深度未獲新證據，維持 <span class="tier tier-unknown">unknown</span>。</li>
+<li>用戶數存在 1.1M（官網較早口徑）與 5M+（2026-03 PR）雙口徑，本報告並陳不擇一。</li>
+</ul>
+<hr />
+<h2 id="15"><span class="h2-num">15</span><span class="h2-text">最終判斷</span></h2>
+<p>Layla AI 的核心價值不是「AI 幫你寫一份行程」，而是把旅行靈感、個人偏好、行程規劃、即時供應與訂購導流整合成一個可互動的 AI Travel Agent Flow，並用同一套引擎同時經營 B2C 品牌與 B2B2C 基礎設施。</p>
+<p>三個關鍵動作：
+1. <strong>入口前移</strong>：從目的地搜尋前移到社群靈感與模糊需求
+2. <strong>決策結構化</strong>：把自然語言轉成可計算的旅行偏好、限制與行程骨幹
+3. <strong>行程交易化</strong>：把 itinerary 接到航班、飯店、活動、價格與可訂購 CTA</p>
+<p>它的護城河不在模型、不在專利，而在三個資料層（打標影片庫、微分眾身份建模、供給端整合）加上策略股東通路——這是 LLM 應用層公司的典型競爭邏輯樣本。</p>
+<blockquote>
+<p><strong>最值得拆解的架構</strong>：
+Intent Capture → Preference Extraction → Destination Matching → Itinerary Structuring → Inventory Mapping → Price / Availability Validation → Editable Trip Canvas → Booking Conversion → Preference Memory</p>
+</blockquote>
+<hr />
+<h2 id="16-source-appendix"><span class="h2-num">16</span><span class="h2-text">Source Appendix（合併去重）</span></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>來源</th>
+<th>發布方 / 日期</th>
+<th>URL</th>
+<th>支撐的判斷</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Layla taps into AI and creator content to build a travel recommendation app</td>
+<td>TechCrunch, 2023-11-29</td>
+<td>https://techcrunch.com/2023/11/29/layla-taps-into-ai-and-creator-content-to-build-a-travel-recommendation-app/</td>
+<td>LLM + 自建推薦引擎、vision tech、佣金分成、IG 入口、差異化論述</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Paris Hilton and travel leaders invest €3M in Layla</td>
+<td>EU-Startups, 2023-11-29</td>
+<td>https://www.eu-startups.com/2023/11/paris-hilton-and-an-esteemed-group-of-travel-leaders-invest-e3m-in-the-berlin-based-ai-travel-planner-layla/</td>
+<td>種子輪、投資人結構、創辦團隊</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Layla: Travel Discovery Platform Raises €3 Million</td>
+<td>pulse2, 2023-11-30</td>
+<td>https://pulse2.com/layla-raises-e3-million/</td>
+<td>種子輪、創辦人背景、產品組合</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Berlin-based Layla is fusing social media content and AI</td>
+<td>Tech.eu, 2023-11-29</td>
+<td>https://tech.eu/2023/11/29/paris-hilton-backs-berlin-based-traveltech-startup-layla-in-3-million-seed-round/</td>
+<td>創立論述（靈感→預訂斷層）</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Layla launches, receives €3M in seed funding</td>
+<td>PhocusWire, 2023-11-30</td>
+<td>https://www.phocuswire.com/layla-launch-funding-ai-travel-planner</td>
+<td>IG Travel Planner 機制、初期追蹤數</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Startup travel planner Layla acquires AI-itinerary builder Roam Around</td>
+<td>PhocusWire, 2024-02-12</td>
+<td>https://www.phocuswire.com/startup-travel-planner-layla-acquires-ai-itinerary-builder-roam-around</td>
+<td>收購、10M 行程、Gabbai 任 COO</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Travel startup Layla acquires AI itinerary building bot Roam Around</td>
+<td>TechCrunch, 2024-02-12</td>
+<td>https://techcrunch.com/2024/02/12/travel-startup-layla-acquires-flyr-backed-ai-itinerary-building-bot/</td>
+<td>夥伴組合互補、航班預測模型自述、競品環境</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Layla Surpasses $1 Billion in Trips Planned（官方 PR）</td>
+<td>GlobeNewswire, 2026-03-17</td>
+<td>https://www.globenewswire.com/news-release/2026/03/17/3257517/0/en/Layla-Surpasses-1-Billion-in-Trips-Planned-as-Global-Investors-Back-Identity-First-Travel-Planning.html</td>
+<td>30M 訊息、40% 無目的地、1,400 微分眾、5M+ users、2M+ trips、策略輪（品牌自述）</td>
+</tr>
+<tr>
+<td>9</td>
+<td>From Autobahn dreams to AI travel: Saad Saeed's bet</td>
+<td>WiT, 2026-03-27</td>
+<td>https://www.webintravel.com/from-autobahn-dreams-to-ai-travel-saad-saeeds-bet-on-escaping-travels-startup-graveyard/</td>
+<td>三介面架構、human-in-the-loop、代理 5x leads</td>
+</tr>
+<tr>
+<td>10</td>
+<td>同文 PhocusWire 版</td>
+<td>PhocusWire, 2026-03-26</td>
+<td>https://www.phocuswire.com/news/startups/autobahn-dreams-ai-travel-saad-saeed-escaping-startup-graveyard</td>
+<td>墳場→紅海、旅客關係之戰</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Layla 官方網站、About、FAQ、Partners</td>
+<td>Layla 官方, 2026 取用</td>
+<td>https://layla.ai/ ; https://layla.ai/about</td>
+<td>功能盤點、16 語、1.1M 旅客（品牌自述）、代理變現、$49/年訂閱（FAQ）</td>
+</tr>
+<tr>
+<td>12</td>
+<td>Layla Privacy Policy</td>
+<td>Layla 官方, 2026 取用</td>
+<td>https://layla.ai/privacypolicy</td>
+<td>第三方 AI providers（OpenAI / Gemini）、trip details 處理、identity tags、preference profiles</td>
+</tr>
+<tr>
+<td>13</td>
+<td>Layla For Brands</td>
+<td>Layla 官方（enterprise.layla.ai）, 2026 取用</td>
+<td>https://enterprise.layla.ai</td>
+<td>白標方案、Content Intelligence、2M 影片庫（品牌自述）</td>
+</tr>
+<tr>
+<td>14</td>
+<td>Google Play - Layla AI Travel Planner</td>
+<td>Google Play, 2026 取用</td>
+<td>https://play.google.com/store/apps/details?id=ai.layla.android.app</td>
+<td>live prices 合作、bucketlist、營運主體 Layla AI GmbH</td>
+</tr>
+<tr>
+<td>15</td>
+<td>Saad Saeed LinkedIn</td>
+<td>LinkedIn, 2026-03</td>
+<td>https://www.linkedin.com/in/saad-saeed-943a7955/</td>
+<td>5M+ travelers、「執行難於規劃」論、conversation→trust→book 框架</td>
+</tr>
+<tr>
+<td>16</td>
+<td>Big Interview: How new start-up Layla…</td>
+<td>Travolution, 2023-12-06</td>
+<td>https://www.travolution.com/news/in-depth/big-interviews/big-interview-how-new-start-up-layla-promises-to-fix-travel-inspiration-and-discovery/</td>
+<td>「傳統搜尋未來不存在」的創辦人主張</td>
+</tr>
+<tr>
+<td>17</td>
+<td>Layla AI Crunchbase Profile</td>
+<td>Crunchbase, 2026 取用</td>
+<td>https://www.crunchbase.com/organization/layla-7376</td>
+<td>功能彙整、IPqwery 商標分類線索</td>
+</tr>
+<tr>
+<td>18</td>
+<td>UK IPO Trade Mark Journal - Layla AI GmbH</td>
+<td>UK IPO, 2026 取用</td>
+<td>https://www.ipo.gov.uk/t-tmj/tm-journals/2026-010/owner.html</td>
+<td>商標類別 9/35/39/41/42/43</td>
+</tr>
+<tr>
+<td>19</td>
+<td>Layla Blog - AI travel planners comparison</td>
+<td>Layla 官方 blog, 2026 取用</td>
+<td>https://layla.ai/blog/ai-travel-planners-comparison</td>
+<td>human-in-the-loop / trip support 主張</td>
+</tr>
+<tr>
+<td>20</td>
+<td>第三方評測群</td>
+<td>Jotform / SearchSpot / MonkeyTravel / AIxploria / agentsindex / futurepedia, 2026</td>
+<td>（見各站）</td>
+<td>競品定位、短板、定價（衝突處已標注）</td>
+</tr>
+<tr>
+<td>21</td>
+<td>Google Patents assignee 檢索</td>
+<td>Google Patents, 2026-06 取用</td>
+<td>https://patents.google.com</td>
+<td>Layla GmbH / Layla AI GmbH 名下無公開專利（檢索撲空）</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<p><em>本報告所有品牌自述數據均標注 brand self-claim, not independently verified；<span class="tier tier-estimated">estimated</span> 條目附推論依據；<span class="tier tier-unknown">unknown</span> 條目已說明缺什麼資料。兩份來源報告的證據衝突處理紀錄見第 0.3 節。</em></p>
+  </main>
+</div>
+
+<a href="#top" class="totop" id="totop">↑ 回頂端</a>
+<script>
+  var btn=document.getElementById('totop');
+  addEventListener('scroll',function(){
+    if(window.scrollY>600) btn.classList.add('show'); else btn.classList.remove('show');
+  },{passive:true});
+</script>
+</body>
+</html>
